@@ -1,0 +1,12 @@
+{
+  "name": "codeshare",
+  "version": "1.0.0",
+  "description": "Share text protected by a 6-digit access code",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2"
+  }
+}

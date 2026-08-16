@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CodeShare — share text with a code</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --panel: #171a21;
+    --border: #262b36;
+    --text: #e8e9ec;
+    --muted: #8b909c;
+    --accent: #5b8def;
+    --accent-hover: #4a78d6;
+    --danger: #e2555c;
+    --success: #4cc38a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 40px 16px;
+  }
+  header { text-align: center; margin-bottom: 32px; }
+  header h1 { font-size: 1.6rem; margin: 0 0 6px; letter-spacing: -0.02em; }
+  header p { color: var(--muted); margin: 0; font-size: 0.95rem; }
+
+  .tabs {
+    display: flex;
+    gap: 4px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 4px;
+    margin-bottom: 24px;
+  }
+  .tab {
+    padding: 8px 20px;
+    border-radius: 7px;
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 0.9rem;
+    font-weight: 500;
+    user-select: none;
+  }
+  .tab.active { background: var(--accent); color: white; }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px;
+    width: 100%;
+    max-width: 560px;
+  }
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  textarea {
+    width: 100%;
+    min-height: 200px;
+    background: #0c0e12;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    padding: 14px;
+    font-size: 0.95rem;
+    font-family: inherit;
+    resize: vertical;
+    outline: none;
+  }
+  textarea:focus { border-color: var(--accent); }
+
+  input.code-input {
+    width: 100%;
+    background: #0c0e12;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    padding: 14px;
+    font-size: 1.4rem;
+    letter-spacing: 0.3em;
+    text-align: center;
+    font-family: 'Courier New', monospace;
+    outline: none;
+  }
+  input.code-input:focus { border-color: var(--accent); }
+
+  button {
+    margin-top: 14px;
+    width: 100%;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    padding: 12px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  button:hover { background: var(--accent-hover); }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  button.secondary {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+  button.secondary:hover { background: #1c202a; }
+
+  .result {
+    margin-top: 18px;
+    padding: 16px;
+    border-radius: 10px;
+    display: none;
+  }
+  .result.show { display: block; }
+  .result.code-box {
+    background: #0c0e12;
+    border: 1px solid var(--accent);
+    text-align: center;
+  }
+  .result.code-box .big-code {
+    font-size: 2.2rem;
+    font-weight: 700;
+    letter-spacing: 0.25em;
+    color: var(--accent);
+    font-family: 'Courier New', monospace;
+    margin: 6px 0 10px;
+  }
+  .result.error {
+    background: rgba(226, 85, 92, 0.1);
+    border: 1px solid var(--danger);
+    color: var(--danger);
+    font-size: 0.9rem;
+  }
+  .hint { color: var(--muted); font-size: 0.82rem; margin-top: 6px; }
+
+  .accessed-text {
+    margin-top: 10px;
+    background: #0c0e12;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-size: 0.92rem;
+    max-height: 340px;
+    overflow-y: auto;
+  }
+  footer { margin-top: 28px; color: var(--muted); font-size: 0.8rem; text-align: center; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>CodeShare</h1>
+  <p>Enter text, get a code. Share the code, they enter it to read the text.</p>
+</header>
+
+<div class="tabs">
+  <div class="tab active" data-tab="create">Create</div>
+  <div class="tab" data-tab="access">Access</div>
+</div>
+
+<div class="card">
+  <!-- CREATE PANEL -->
+  <div class="panel active" id="panel-create">
+    <textarea id="createText" placeholder="Type or paste your text here..."></textarea>
+    <button id="createBtn">Generate code</button>
+    <div class="hint">Anyone with this code will be able to read this text.</div>
+
+    <div class="result code-box" id="createResult">
+      <div class="hint">Share this code:</div>
+      <div class="big-code" id="createdCode">------</div>
+      <button class="secondary" id="copyCodeBtn" type="button">Copy code</button>
+    </div>
+    <div class="result error" id="createError"></div>
+  </div>
+
+  <!-- ACCESS PANEL -->
+  <div class="panel" id="panel-access">
+    <input class="code-input" id="accessCode" maxlength="6" inputmode="numeric" placeholder="000000" />
+    <button id="accessBtn">Unlock text</button>
+
+    <div class="result error" id="accessError"></div>
+    <div id="accessResultWrap" style="display:none; margin-top:16px;">
+      <div class="hint" id="accessMeta"></div>
+      <div class="accessed-text" id="accessedText"></div>
+      <button class="secondary" id="burnBtn" type="button">Delete this text now</button>
+    </div>
+  </div>
+</div>
+
+<footer>Text is stored server-side and retrievable only with the correct 6-digit code.</footer>
+
+<script>
+  const tabs = document.querySelectorAll('.tab');
+  const panels = {
+    create: document.getElementById('panel-create'),
+    access: document.getElementById('panel-access'),
+  };
+  tabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+      tabs.forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      Object.values(panels).forEach(p => p.classList.remove('active'));
+      panels[tab.dataset.tab].classList.add('active');
+    });
+  });
+
+  // ---- CREATE ----
+  const createBtn = document.getElementById('createBtn');
+  const createText = document.getElementById('createText');
+  const createResult = document.getElementById('createResult');
+  const createError = document.getElementById('createError');
+  const createdCode = document.getElementById('createdCode');
+  const copyCodeBtn = document.getElementById('copyCodeBtn');
+
+  createBtn.addEventListener('click', async () => {
+    createError.classList.remove('show');
+    createResult.classList.remove('show');
+    const text = createText.value;
+    if (!text.trim()) {
+      createError.textContent = 'Please enter some text first.';
+      createError.classList.add('show');
+      return;
+    }
+    createBtn.disabled = true;
+    createBtn.textContent = 'Generating...';
+    try {
+      const res = await fetch('/api/create', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Something went wrong.');
+      createdCode.textContent = data.code;
+      createResult.classList.add('show');
+    } catch (err) {
+      createError.textContent = err.message;
+      createError.classList.add('show');
+    } finally {
+      createBtn.disabled = false;
+      createBtn.textContent = 'Generate code';
+    }
+  });
+
+  copyCodeBtn.addEventListener('click', () => {
+    navigator.clipboard.writeText(createdCode.textContent);
+    copyCodeBtn.textContent = 'Copied!';
+    setTimeout(() => (copyCodeBtn.textContent = 'Copy code'), 1500);
+  });
+
+  // ---- ACCESS ----
+  const accessBtn = document.getElementById('accessBtn');
+  const accessCode = document.getElementById('accessCode');
+  const accessError = document.getElementById('accessError');
+  const accessResultWrap = document.getElementById('accessResultWrap');
+  const accessedText = document.getElementById('accessedText');
+  const accessMeta = document.getElementById('accessMeta');
+  const burnBtn = document.getElementById('burnBtn');
+
+  accessCode.addEventListener('input', () => {
+    accessCode.value = accessCode.value.replace(/\D/g, '').slice(0, 6);
+  });
+
+  async function fetchText() {
+    accessError.classList.remove('show');
+    accessResultWrap.style.display = 'none';
+    const code = accessCode.value.trim();
+    if (!/^\d{6}$/.test(code)) {
+      accessError.textContent = 'Enter the 6-digit code.';
+      accessError.classList.add('show');
+      return;
+    }
+    accessBtn.disabled = true;
+    accessBtn.textContent = 'Checking...';
+    try {
+      const res = await fetch('/api/access', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Something went wrong.');
+      accessedText.textContent = data.text;
+      accessMeta.textContent = 'Shared on ' + new Date(data.createdAt).toLocaleString();
+      accessResultWrap.style.display = 'block';
+    } catch (err) {
+      accessError.textContent = err.message;
+      accessError.classList.add('show');
+    } finally {
+      accessBtn.disabled = false;
+      accessBtn.textContent = 'Unlock text';
+    }
+  }
+
+  accessBtn.addEventListener('click', fetchText);
+  accessCode.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') fetchText();
+  });
+
+  burnBtn.addEventListener('click', async () => {
+    const code = accessCode.value.trim();
+    await fetch('/api/burn', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code }),
+    });
+    accessResultWrap.style.display = 'none';
+    accessCode.value = '';
+  });
+</script>
+
+</body>
+</html>
